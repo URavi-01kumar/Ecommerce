@@ -1,0 +1,490 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # SERVICE REGISTRY (EUREKA SERVER)
+  # ==========================================
+  discovery-server:
+    build:
+      context: .
+      dockerfile: discovery-server/Dockerfile
+    container_name: ecom-discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8761/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # CENTRALIZED CONFIG SERVER
+  # ==========================================
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    container_name: ecom-config-server
+    ports:
+      - "8888:8888"
+    environment:
+      - EUREKA_HOST=discovery-server
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8888/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # API GATEWAY (SPRING CLOUD GATEWAY)
+  # ==========================================
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: ecom-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # AUTH SERVICE (JWT & REFRESH TOKEN)
+  # ==========================================
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: ecom-auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      - MYSQL_HOST=user-db
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      user-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8081/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # USER PROFILE SERVICE
+  # ==========================================
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: ecom-user-service
+    ports:
+      - "8082:8082"
+    environment:
+      - MYSQL_HOST=user-db
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      user-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8082/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # PRODUCT CATALOG SERVICE
+  # ==========================================
+  product-service:
+    build:
+      context: .
+      dockerfile: product-service/Dockerfile
+    container_name: ecom-product-service
+    ports:
+      - "8083:8083"
+    environment:
+      - MYSQL_HOST=product-db
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      product-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8083/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # INVENTORY SERVICE
+  # ==========================================
+  inventory-service:
+    build:
+      context: .
+      dockerfile: inventory-service/Dockerfile
+    container_name: ecom-inventory-service
+    ports:
+      - "8084:8084"
+    environment:
+      - MYSQL_HOST=inventory-db
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8084/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # PAYMENT SERVICE
+  # ==========================================
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    container_name: ecom-payment-service
+    ports:
+      - "8086:8086"
+    environment:
+      - MYSQL_HOST=payment-db
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      payment-db:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8086/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # ORDER SERVICE
+  # ==========================================
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    container_name: ecom-order-service
+    ports:
+      - "8085:8085"
+    environment:
+      - MYSQL_HOST=order-db
+      - KAFKA_HOST=kafka
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      order-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8085/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # NOTIFICATION SERVICE
+  # ==========================================
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: ecom-notification-service
+    ports:
+      - "8087:8087"
+    environment:
+      - MYSQL_HOST=notification-db
+      - KAFKA_HOST=kafka
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8087/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # SAGA ORCHESTRATOR SERVICE
+  # ==========================================
+  saga-orchestrator-service:
+    build:
+      context: .
+      dockerfile: saga-orchestrator-service/Dockerfile
+    container_name: ecom-saga-orchestrator-service
+    ports:
+      - "8088:8088"
+    environment:
+      - MYSQL_HOST=saga-db
+      - KAFKA_HOST=kafka
+      - EUREKA_HOST=discovery-server
+      - CONFIG_SERVER_URL=http://config-server:8888
+      - EUREKA_USERNAME=eureka
+      - EUREKA_PASSWORD=password
+    depends_on:
+      saga-db:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8088/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # DATABASES (Database-per-Service Pattern)
+  # ==========================================
+  user-db:
+    image: mysql:8.0
+    container_name: ecom-user-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: user_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - user_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  product-db:
+    image: mysql:8.0
+    container_name: ecom-product-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: product_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - product_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  inventory-db:
+    image: mysql:8.0
+    container_name: ecom-inventory-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: inventory_db
+    ports:
+      - "3308:3306"
+    volumes:
+      - inventory_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  order-db:
+    image: mysql:8.0
+    container_name: ecom-order-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: order_db
+    ports:
+      - "3309:3306"
+    volumes:
+      - order_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  payment-db:
+    image: mysql:8.0
+    container_name: ecom-payment-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: payment_db
+    ports:
+      - "3310:3306"
+    volumes:
+      - payment_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notification-db:
+    image: mysql:8.0
+    container_name: ecom-notification-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: notification_db
+    ports:
+      - "3311:3306"
+    volumes:
+      - notification_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  saga-db:
+    image: mysql:8.0
+    container_name: ecom-saga-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: saga_db
+    ports:
+      - "3312:3306"
+    volumes:
+      - saga_db_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # MESSAGING SYSTEM (KAFKA + ZOOKEEPER)
+  # ==========================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: ecom-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: ecom-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  # ==========================================
+  # OBSERVABILITY & MONITORING STACK
+  # ==========================================
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: ecom-zipkin
+    ports:
+      - "9411:9411"
+
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: ecom-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: ecom-grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+
+volumes:
+  user_db_data:
+  product_db_data:
+  inventory_db_data:
+  order_db_data:
+  payment_db_data:
+  notification_db_data:
+  saga_db_data:
